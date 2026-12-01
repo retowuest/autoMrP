@@ -126,7 +126,7 @@ post_stratification <- function(
               stats::plogis()
           ) %>%
           dplyr::select(
-            !! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, best_subset
+            !! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, best_subset
           )
 
         # individual level predictions for EBMA
@@ -154,7 +154,7 @@ post_stratification <- function(
             )[["mean"]]
           ) %>%
           dplyr::select(
-            !! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, best_subset
+            !! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, best_subset
           )
 
           # dplyr::group_by(!! rlang::sym(L2.unit)) %>%
@@ -210,7 +210,7 @@ post_stratification <- function(
           )
         ) %>%
         dplyr::select(
-          !! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, best_subset
+          !! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, best_subset
         )
 
       # individual level predictions for EBMA
@@ -280,7 +280,7 @@ post_stratification <- function(
     # post-stratification
     lasso_preds <- census %>%
       dplyr::mutate(lasso = lasso_ests) %>%
-      dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, lasso)
+      dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, lasso)
 
     # individual level predictions for EBMA
     lasso_ind <- stats::predict(object = lasso_opt_ebma, type = "response")
@@ -326,7 +326,7 @@ post_stratification <- function(
             )[["mean"]] %>%
               stats::plogis()
           ) %>%
-          dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, pca)
+          dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, pca)
           # dplyr::group_by(!! rlang::sym(L2.unit)) %>%
           # dplyr::summarize(
           #   pca = stats::weighted.mean(x = pca, w = prop), .groups = "keep"
@@ -354,7 +354,7 @@ post_stratification <- function(
               allow_missing_levels = TRUE
             )[["mean"]]
           ) %>%
-          dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, pca)
+          dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, pca)
 
           # dplyr::group_by(!! rlang::sym(L2.unit)) %>%
           # dplyr::summarize(
@@ -407,7 +407,7 @@ post_stratification <- function(
           allow.new.levels = TRUE,
           type = "response"
         )) %>%
-        dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, pca)
+        dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, pca)
 
       # individual level predictions for EBMA
       pca_ind <- stats::predict(object = pca_opt_ebma, type = "response")
@@ -472,7 +472,7 @@ post_stratification <- function(
         n.trees = gb.opt$n_trees,
         type = "response"
       )) %>%
-      dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, gb)
+      dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, gb)
 
     # individual level predictions for EBMA
     gb_ind <- gbm::predict.gbm(
@@ -508,14 +508,14 @@ post_stratification <- function(
 
     # Prepare data
     svm_data <- data %>%
-      dplyr::mutate_at(.vars = y, .funs = list(y_svm = ~as.factor(.))) %>%
+      dplyr::mutate(y_svm = as.factor(.data[[y]])) %>%
       dplyr::select(
         y_svm, dplyr::all_of(c(y, L1.x, svm.L2.x, L2.unit, L2.reg))
       )
 
     svm_data_no_ebma <- data %>%
       dplyr::bind_rows(ebma.fold) %>%
-      dplyr::mutate_at(.vars = y, .funs = list(y_svm = ~as.factor(.))) %>%
+      dplyr::mutate(y_svm = as.factor(.data[[y]])) %>%
       dplyr::select(
         y_svm, dplyr::all_of(c(y, L1.x, svm.L2.x, L2.unit, L2.reg))
       )
@@ -589,7 +589,7 @@ post_stratification <- function(
 
     # post-stratification step 3: weighted mean
     svm_preds <- svm_preds %>%
-      dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, svm)
+      dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, svm)
 
     # individual level predictions for EBMA
     if (
@@ -688,7 +688,7 @@ post_stratification <- function(
           knn_opt_poststrat_only$fit
         }
       ) %>%
-      dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, knn)
+      dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, knn)
 
     # individual level predictions for EBMA
     knn_ind <- if (dv_type == "binary") {
@@ -775,7 +775,7 @@ post_stratification <- function(
           type = "response"
         )
       ) %>%
-      dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, mrp)
+      dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, mrp)
 
     # individual level predictions for EBMA
     mrp_ind <- stats::predict(object = mrp_model_ebma, type = "response")
@@ -933,7 +933,7 @@ post_stratification <- function(
     # post-stratification
     deep_preds <- census %>%
       dplyr::mutate(deep_mrp = pred_d) %>%
-      dplyr::select(!! rlang::sym(L2.unit), dplyr::one_of(L1.x), prop, deep_mrp)
+      dplyr::select(!! rlang::sym(L2.unit), dplyr::any_of(unname(L1.x)), prop, deep_mrp)
 
     # binary or continuous DV
     if (dv_type == "binary") {
@@ -972,7 +972,7 @@ post_stratification <- function(
 
   # tibble of L2 units
   L2_preds <- dplyr::select(
-    census, dplyr::one_of(L2.unit), dplyr::one_of(L1.x), prop
+    census, dplyr::any_of(unname(L2.unit)), dplyr::any_of(unname(L1.x)), prop
   )
   if (exists("bs_preds")) {
     L2_preds <- dplyr::left_join(
@@ -1034,7 +1034,7 @@ post_stratification <- function(
 
   # individual predictions for EBMA
   L1_preds <- data %>%
-    dplyr::select(one_of(y)) %>%
+    dplyr::select(dplyr::any_of(unname(y))) %>%
     tidyr::drop_na() %>%
     # add best subset
     dplyr::mutate(

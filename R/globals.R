@@ -32,7 +32,6 @@ globalVariables(
     "n",
     "n_L2",
     "ntrees",
-    "one_of",
     "os",
     "pc_names",
     "prop",
@@ -44,6 +43,7 @@ globalVariables(
     "ub",
     "value",
     "verbose",
+    "where",
     "y_svm",
     "deep_mrp",
     "gaussian"

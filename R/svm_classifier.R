@@ -49,7 +49,9 @@ svm_classifier <- function(
     type <- "eps-regression"
     # numeric dv
     data <- data %>%
-      dplyr::mutate_at(.vars = y, function(x) as.numeric(levels(x))[x])
+      dplyr::mutate(dplyr::across(
+        dplyr::all_of(y), ~ as.numeric(levels(.x))[.x]
+      ))
   }
 
   # Train and evaluate model using the supplied set of tuning parameters

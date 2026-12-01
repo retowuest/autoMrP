@@ -91,14 +91,14 @@ run_svm <- function(
 
         # Split data in training and validation sets and factorize DV
         data_train <- dplyr::bind_rows(data[-k]) %>%
-          dplyr::mutate_at(.vars = y, as.factor) %>%
+          dplyr::mutate(dplyr::across(dplyr::all_of(y), as.factor)) %>%
           dplyr::select(dplyr::all_of(
             c(y, L1.x, L2.x, L2.eval.unit, L2.reg)
           )) %>%
           tidyr::drop_na()
 
         data_valid <- dplyr::bind_rows(data[k]) %>%
-          dplyr::mutate_at(.vars = y, as.factor) %>%
+          dplyr::mutate(dplyr::across(dplyr::all_of(y), as.factor)) %>%
           dplyr::select(dplyr::all_of(
             c(y, L1.x, L2.x, L2.eval.unit, L2.reg)
           )) %>%
@@ -128,7 +128,9 @@ run_svm <- function(
 
         # Transform factor DV to numeric for loss function
         data_valid <- data_valid %>%
-          dplyr::mutate_at(.vars = y, function(x) as.numeric(levels(x))[x])
+          dplyr::mutate(dplyr::across(
+            dplyr::all_of(y), ~ as.numeric(levels(.x))[.x]
+          ))
 
         # Evaluate predictions based on loss function
         perform_l <- loss_function(
@@ -210,14 +212,14 @@ run_svm_mc <- function(
 
       # Split data in training and validation sets and factorize DV
       data_train <- dplyr::bind_rows(data[-k]) %>%
-        dplyr::mutate_at(.vars = y, as.factor) %>%
+        dplyr::mutate(dplyr::across(dplyr::all_of(y), as.factor)) %>%
         dplyr::select(dplyr::all_of(
           c(y, L1.x, L2.x, L2.eval.unit, L2.reg)
         )) %>%
         tidyr::drop_na()
 
       data_valid <- dplyr::bind_rows(data[k]) %>%
-        dplyr::mutate_at(.vars = y, as.factor) %>%
+        dplyr::mutate(dplyr::across(dplyr::all_of(y), as.factor)) %>%
         dplyr::select(dplyr::all_of(
           c(y, L1.x, L2.x, L2.eval.unit, L2.reg)
         )) %>%
@@ -247,7 +249,9 @@ run_svm_mc <- function(
 
       # Transform factor DV to numeric for loss function
       data_valid <- data_valid %>%
-        dplyr::mutate_at(.vars = y, function(x) as.numeric(levels(x))[x])
+        dplyr::mutate(dplyr::across(
+          dplyr::all_of(y), ~ as.numeric(levels(.x))[.x]
+        ))
 
       # Evaluate predictions based on loss function
       perform_l <- loss_function(

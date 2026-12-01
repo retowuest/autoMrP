@@ -165,7 +165,7 @@ error_checks <- function(
 
     # Check if folds contains a sequence of integer numbers
     folds_var <- survey %>%
-      dplyr::select_at(.vars = folds) %>%
+      dplyr::select(dplyr::all_of(folds)) %>%
       dplyr::pull() %>%
       unique() %>%
       sort()
@@ -250,7 +250,7 @@ error_checks <- function(
 
     # Check if bin.proportion is a proportion
     bin_proportion_var <- census %>%
-      dplyr::select_at(.vars = bin.proportion) %>%
+      dplyr::select(dplyr::all_of(bin.proportion)) %>%
       dplyr::pull() %>%
       unique()
 
@@ -280,7 +280,7 @@ error_checks <- function(
 
       # Check if bin.size contains only non-negative numbers
       bin_size_var <- census %>%
-        dplyr::select_at(.vars = bin.size) %>%
+        dplyr::select(dplyr::all_of(bin.size)) %>%
         dplyr::pull() %>%
         unique()
 
@@ -1679,7 +1679,7 @@ predict_glmmLasso <- function(
   ) %*% cbind(m$coefficients)
 
   # Individual-level random effects
-  ind_ranef <- dplyr::select(.data = census, dplyr::one_of(L1.x))
+  ind_ranef <- dplyr::select(.data = census, dplyr::any_of(unname(L1.x)))
   ind_ranef[] <- base::Map(paste, names(ind_ranef), ind_ranef, sep = "")
   ind_ranef <- cbind(apply(ind_ranef, 1, function(x) {
     sum(m$ranef[which(names(m$ranef) %in% x)])
@@ -1797,12 +1797,16 @@ plot.autoMrP <- function(x, algorithm = "ebma", ci.lvl = 0.95, ...) {
     plot_data <- x$classifiers %>%
       dplyr::group_by(!! rlang::sym(L2.unit)) %>%
       dplyr::select(all_of(L2.unit), contains(algorithm)) %>%
-      dplyr::summarise_all(.funs = list(
-        median = ~ stats::quantile(x = ., probs = 0.5, na.rm = TRUE),
-        lb = ~ stats::quantile(x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE),
-        ub = ~ stats::quantile(
-          x = ., probs = ci.lvl + (1 - ci.lvl) * .5, na.rm = TRUE
-        )
+      dplyr::summarise(dplyr::across(
+        dplyr::everything(),
+        list(
+          median = ~ stats::quantile(x = ., probs = 0.5, na.rm = TRUE),
+          lb = ~ stats::quantile(x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE),
+          ub = ~ stats::quantile(
+            x = ., probs = ci.lvl + (1 - ci.lvl) * .5, na.rm = TRUE
+          )
+        ),
+        .names = "{.fn}"
       )) %>%
       dplyr::arrange(median) %>%
       dplyr::mutate(
@@ -1819,18 +1823,20 @@ plot.autoMrP <- function(x, algorithm = "ebma", ci.lvl = 0.95, ...) {
   if (all(plot_data$median == plot_data$lb)) {
     ggplot2::ggplot(
       data = plot_data,
-      mapping = ggplot2::aes_string(x = "median", y = L2.unit)
+      mapping = ggplot2::aes(x = .data[["median"]], y = .data[[L2.unit]])
     ) +
       ggplot2::geom_point() +
       ggplot2::labs(x = "Estimates")
   } else {
     ggplot2::ggplot(
       data = plot_data,
-      mapping = ggplot2::aes_string(x = "median", y = L2.unit)
+      mapping = ggplot2::aes(x = .data[["median"]], y = .data[[L2.unit]])
     ) +
       ggplot2::geom_point() +
       ggplot2::labs(x = "Estimates") +
-      ggplot2::geom_errorbarh(mapping = ggplot2::aes(xmin = lb, xmax = ub))
+      ggplot2::geom_errorbar(
+        mapping = ggplot2::aes(xmin = lb, xmax = ub), orientation = "y"
+      )
   }
 }
 
@@ -1996,7 +2002,7 @@ summary.autoMrP <- function(
         )
       }
     } else {
-      s_data <- dplyr::select(.data = s_data, dplyr::one_of(L2.unit), median)
+      s_data <- dplyr::select(.data = s_data, dplyr::any_of(unname(L2.unit)), median)
       n <- ifelse(n <= nrow(s_data), yes = n, no = nrow(s_data))
       cat(paste("\n", "# EBMA estimates:"), sep = "")
       output_table(
@@ -2025,7 +2031,7 @@ summary.autoMrP <- function(
       # point estimates for all classifiers
       s_data <- object %>%
         dplyr::group_by(!! rlang::sym(L2.unit)) %>%
-        dplyr::summarise_all(.funs = median )
+        dplyr::summarise(dplyr::across(dplyr::everything(), median))
 
       # output table
       ests <- paste(names(object)[-1], collapse = ", ")
@@ -2048,18 +2054,22 @@ summary.autoMrP <- function(
 
       # summary statistics
       s_data <- object %>%
-        dplyr::select(dplyr::one_of(L2.unit, classifiers)) %>%
+        dplyr::select(dplyr::any_of(unname(c(L2.unit, classifiers)))) %>%
         dplyr::group_by(!! rlang::sym(L2.unit)) %>%
-        dplyr::summarise_all(.funs = list(
-          min = ~ base::min(x = ., na.rm = TRUE),
-          lb = ~ stats::quantile(
-            x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE
+        dplyr::summarise(dplyr::across(
+          dplyr::everything(),
+          list(
+            min = ~ base::min(x = ., na.rm = TRUE),
+            lb = ~ stats::quantile(
+              x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE
+            ),
+            median = ~ stats::median(x = ., na.rm = TRUE),
+            ub = ~ stats::quantile(
+              x = ., probs = ci.lvl + (1 - ci.lvl) * .5, na.rm = TRUE
+            ),
+            max = ~ base::max(x = ., na.rm = TRUE)
           ),
-          median = ~ stats::median(x = ., na.rm = TRUE),
-          ub = ~ stats::quantile(
-            x = ., probs = ci.lvl + (1 - ci.lvl) * .5, na.rm = TRUE
-          ),
-          max = ~ base::max(x = ., na.rm = TRUE)
+          .names = "{.fn}"
         ))
 
       # with or without uncertainty
@@ -2088,7 +2098,7 @@ summary.autoMrP <- function(
         }
       } else {
         s_data <- dplyr::select(
-          .data = s_data, dplyr::one_of(L2.unit), "median"
+          .data = s_data, dplyr::any_of(unname(L2.unit)), "median"
         )
         n <- ifelse(n <= nrow(s_data), yes = n, no = nrow(s_data))
         cat(paste("\n", "# estimates of", classifiers, "classifier"), sep = "")
@@ -2127,22 +2137,26 @@ summary.autoMrP <- function(
           )
         }
         s_data <- object$classifiers %>%
-          dplyr::select(dplyr::one_of(L2.unit, classifiers))
+          dplyr::select(dplyr::any_of(unname(c(L2.unit, classifiers))))
       }
 
       # summary statistics
       s_data <- s_data %>%
         dplyr::group_by(!! rlang::sym(L2.unit)) %>%
-        dplyr::summarise_all(.funs = list(
-          min = ~ base::min(x = ., na.rm = TRUE),
-          lb = ~ stats::quantile(
-            x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE
+        dplyr::summarise(dplyr::across(
+          dplyr::everything(),
+          list(
+            min = ~ base::min(x = ., na.rm = TRUE),
+            lb = ~ stats::quantile(
+              x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE
+            ),
+            median = ~ stats::median(x = ., na.rm = TRUE),
+            ub = ~ stats::quantile(
+              x = ., probs = ci.lvl + (1 - ci.lvl)*.5, na.rm = TRUE
+            ),
+            max = ~ base::max(x = ., na.rm = TRUE)
           ),
-          median = ~ stats::median(x = ., na.rm = TRUE),
-          ub = ~ stats::quantile(
-            x = ., probs = ci.lvl + (1 - ci.lvl)*.5, na.rm = TRUE
-          ),
-          max = ~ base::max(x = ., na.rm = TRUE)
+          .names = "{.fn}"
         ))
 
       # with or without uncertainty
@@ -2169,7 +2183,7 @@ summary.autoMrP <- function(
           )
         }
       } else {
-        s_data <- dplyr::select(.data = s_data, dplyr::one_of(L2.unit), median)
+        s_data <- dplyr::select(.data = s_data, dplyr::any_of(unname(L2.unit)), median)
         n <- ifelse(n <= nrow(s_data), yes = n, no = nrow(s_data))
         cat(paste("\n", "# EBMA estimates:"), sep = "")
         output_table(
@@ -2194,33 +2208,37 @@ summary.autoMrP <- function(
         s_data <- object$classifiers
       } else {
         s_data <- object$classifiers %>%
-          dplyr::select(dplyr::one_of(L2.unit, classifiers))
+          dplyr::select(dplyr::any_of(unname(c(L2.unit, classifiers))))
       }
 
       # summary statistics
       s_data <- s_data %>%
         dplyr::group_by(!! rlang::sym(L2.unit)) %>%
-        dplyr::summarise_all(.funs = list(
-          min = ~ base::min(x = ., na.rm = TRUE),
-          lb = ~ stats::quantile(
-            x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE
+        dplyr::summarise(dplyr::across(
+          dplyr::everything(),
+          list(
+            min = ~ base::min(x = ., na.rm = TRUE),
+            lb = ~ stats::quantile(
+              x = ., probs = (1 - ci.lvl) * .5, na.rm = TRUE
+            ),
+            median = ~ stats::median(x = ., na.rm = TRUE),
+            ub = ~ stats::quantile(
+              x = ., probs = ci.lvl + (1 - ci.lvl)*.5, na.rm = TRUE
+            ),
+            max = ~ base::max(x = ., na.rm = TRUE)
           ),
-          median = ~ stats::median(x = ., na.rm = TRUE),
-          ub = ~ stats::quantile(
-            x = ., probs = ci.lvl + (1 - ci.lvl)*.5, na.rm = TRUE
-          ),
-          max = ~ base::max(x = ., na.rm = TRUE)
+          .names = if (ncol(s_data) == 2L) "{.fn}" else "{.col}_{.fn}"
         ))
 
       # with or without uncertainty
       comparison <- s_data %>%
         dplyr::select(
-          dplyr::one_of(grep(
+          dplyr::any_of(unname(c(grep(
             pattern = "median",
             x = names(s_data),
             value = "TRUE"
           )[1],
-          grep(pattern = "lb", x = names(s_data), value = "TRUE")[1])
+          grep(pattern = "lb", x = names(s_data), value = "TRUE")[1])))
         )
 
       # summarize one classifier
@@ -2270,7 +2288,7 @@ summary.autoMrP <- function(
             ), sep = ""
           )
           s_data <- s_data %>%
-            dplyr::select(dplyr::one_of(L2.unit), contains("median"))
+            dplyr::select(dplyr::any_of(unname(L2.unit)), contains("median"))
           output_table(
             object = s_data[1:n, ],
             col.names = names(s_data),
@@ -2290,7 +2308,7 @@ summary.autoMrP <- function(
         # drop uncertainty columns
         if (ncol(s_data) < 5) {
           s_data <- dplyr::select(
-            .data = s_data, dplyr::one_of(L2.unit), median
+            .data = s_data, dplyr::any_of(unname(L2.unit)), median
           )
           n <- ifelse(test = n <= nrow(s_data), yes = n, no = nrow(s_data))
           cat(
@@ -2314,7 +2332,7 @@ summary.autoMrP <- function(
         } else {
           n <- ifelse(n <= nrow(s_data), yes = n, no = nrow(s_data))
           s_data <- s_data %>%
-            dplyr::select(dplyr::one_of(L2.unit), contains("median"))
+            dplyr::select(dplyr::any_of(unname(L2.unit)), contains("median"))
           output_table(
             object = s_data[1:n, ],
             col.names = names(s_data),
@@ -2446,18 +2464,12 @@ boot_fun <- function(
     if (ebma.size > 0) {
       # EBMA hold-out fold
       ebma_fold <- boot_sample %>%
-        dplyr::filter_at(
-          dplyr::vars(dplyr::one_of(folds)),
-          dplyr::any_vars(. == k.folds + 1)
-        )
+        dplyr::filter(.data[[folds]] == k.folds + 1)
     }
 
     # K folds for cross-validation
     cv_data <- boot_sample %>%
-      dplyr::filter_at(
-        dplyr::vars(dplyr::one_of(folds)),
-        dplyr::any_vars(. != k.folds + 1)
-      )
+      dplyr::filter(.data[[folds]] != k.folds + 1)
 
     cv_folds <- cv_data %>%
       dplyr::group_split(.data[[folds]])

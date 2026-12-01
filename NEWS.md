@@ -1,5 +1,9 @@
 # autoMrP 1.1.2
 
++ fixes oversampling with dplyr >= 1.2.0 by replacing the defunct `group_by(.dots = ...)` argument with column-name lookup.
+
++ replaces superseded scoped dplyr verbs, column selectors, and sampling calls, and updates deprecated ggplot2 aesthetics and horizontal error bars.
+
 + adds a superlearner_predict() function that predicts individual-level data on new unseen survey data. This is useful for combining autoMrP into an ensemble with other models.
 
 # autoMrP 1.1.1

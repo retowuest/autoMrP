@@ -25,21 +25,21 @@ superlearner_predict <- function(
   if (isTRUE(L2.x.scale) && all(attr(obj, "evaluated_args")$L2.x != "")) {
 
     # scale context-level variables in data.train
-    data.train <- dplyr::mutate_at(
-      .tbl = attr(obj, "evaluated_args")$survey,
-      .vars = attr(obj, "evaluated_args")$L2.x,
-      .funs = function(x) {
-        base::as.numeric(base::scale(x = x, center = TRUE, scale = TRUE))
-      }
+    data.train <- dplyr::mutate(
+      attr(obj, "evaluated_args")$survey,
+      dplyr::across(
+        dplyr::all_of(attr(obj, "evaluated_args")$L2.x),
+        ~ base::as.numeric(base::scale(x = .x, center = TRUE, scale = TRUE))
+      )
     )
 
     # scale context-level variables in data.test
-    data.test <- dplyr::mutate_at(
-      .tbl = data.test,
-      .vars = attr(obj, "evaluated_args")$L2.x,
-      .funs = function(x) {
-        base::as.numeric(base::scale(x = x, center = TRUE, scale = TRUE))
-      }
+    data.test <- dplyr::mutate(
+      data.test,
+      dplyr::across(
+        dplyr::all_of(attr(obj, "evaluated_args")$L2.x),
+        ~ base::as.numeric(base::scale(x = .x, center = TRUE, scale = TRUE))
+      )
     )
   }
 
@@ -149,7 +149,7 @@ superlearner_predict <- function(
 
       # take each column of data and combine its values into a single string
       df_x <- data.train %>%
-        dplyr::select({{y}}) %>%
+        dplyr::select(dplyr::all_of(y)) %>%
         dplyr::rowwise() %>%
         dplyr::mutate({{x}} := paste(dplyr::c_across(
           dplyr::everything()
@@ -177,7 +177,7 @@ superlearner_predict <- function(
 
       # take each column of data and combine its values into a single string
       df_x <- data.test %>%
-        dplyr::select({{y}}) %>%
+        dplyr::select(dplyr::all_of(y)) %>%
         dplyr::rowwise() %>%
         dplyr::mutate({{x}} := paste(dplyr::c_across(
           dplyr::everything()

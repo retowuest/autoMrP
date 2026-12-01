@@ -424,7 +424,7 @@ stacking_weights <- function(preds, ebma_out, L2.unit, k.folds, cores) {
       # sort the stacked predictions by id
       stack_out <- stack_out %>%
         dplyr::arrange(id) %>%
-        dplyr::select_if(~ !all(is.na(.)))
+        dplyr::select(where(~ !all(is.na(.))))
 
       #----------------------------------------------------------------
       # 2nd round of stacking: stack of stacking algorithms
@@ -452,13 +452,13 @@ stacking_weights <- function(preds, ebma_out, L2.unit, k.folds, cores) {
         data_train <- dplyr::bind_rows(cv_folds[-k])
         stack_predictions <- data_train %>%
           dplyr::select(-y, -!!rlang::sym(L2.unit), -id) %>%
-          dplyr::select_if(~ !all(is.na(.))) %>%
+          dplyr::select(where(~ !all(is.na(.)))) %>%
           as.matrix()
 
         # evaluate based on test data
         data_test <- cv_folds[[k]] %>%
           dplyr::select(-y, -!!rlang::sym(L2.unit), -id) %>%
-          dplyr::select_if(~ !all(is.na(.))) %>%
+          dplyr::select(where(~ !all(is.na(.)))) %>%
           as.matrix()
 
         true_labels <- data_train$y
@@ -560,7 +560,7 @@ stacking_weights <- function(preds, ebma_out, L2.unit, k.folds, cores) {
       stack_predictions <- cv_folds %>%
         dplyr::bind_rows() %>%
         dplyr::select(-y, -!!rlang::sym(L2.unit), -id) %>%
-        dplyr::select_if(~ !all(is.na(.))) %>%
+        dplyr::select(where(~ !all(is.na(.)))) %>%
         as.matrix()
 
       # 2nd round of stacking output

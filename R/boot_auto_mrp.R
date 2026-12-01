@@ -117,7 +117,7 @@ boot_auto_mrp <- function(
     base::rbind, base::do.call(base::rbind, boot_out)[, "classifiers"]
   ) %>%
     dplyr::select(
-      one_of(L2.unit),
+      dplyr::any_of(unname(L2.unit)),
       contains("best_subset"),
       contains("pca"),
       contains("lasso"),

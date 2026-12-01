@@ -69,7 +69,7 @@ run_gb <- function(
 
   # Prepare data
   data <- lapply(data, function(k) {
-    dplyr::select_at(k, c(y, L1.x, L2.x, L2.eval.unit, L2.reg))
+    dplyr::select(k, dplyr::all_of(c(y, L1.x, L2.x, L2.eval.unit, L2.reg)))
   })
 
   # Number of trees
@@ -116,10 +116,14 @@ run_gb <- function(
         # Convert individual-level, geographic unit, and geographic region
         # covariates to factor variables in training and validation sets
         data_train <- data_train %>%
-          dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), as.factor)
+          dplyr::mutate(dplyr::across(
+            dplyr::all_of(c(L1.x, L2.unit, L2.reg)), as.factor
+          ))
 
         data_valid <- data_valid %>%
-          dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), as.factor)
+          dplyr::mutate(dplyr::across(
+            dplyr::all_of(c(L1.x, L2.unit, L2.reg)), as.factor
+          ))
 
         # Train model using tuning parameters on kth training set
         model_l <- gb_classifier(
@@ -228,10 +232,14 @@ run_gb_mc <- function(
       # Convert individual-level, geographic unit, and geographic region
       # covariates to factor variables in training and validation sets
       data_train <- data_train %>%
-        dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), as.factor)
+        dplyr::mutate(dplyr::across(
+          dplyr::all_of(c(L1.x, L2.unit, L2.reg)), as.factor
+        ))
 
       data_valid <- data_valid %>%
-        dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), as.factor)
+        dplyr::mutate(dplyr::across(
+          dplyr::all_of(c(L1.x, L2.unit, L2.reg)), as.factor
+        ))
 
       # Train model using tuning parameters on kth training set
       model_l <- gb_classifier(

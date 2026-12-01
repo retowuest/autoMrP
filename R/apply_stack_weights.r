@@ -83,7 +83,7 @@ apply_stack_weights <- function(
     stack_of_stacks <- as.matrix(
       stacked_preds %>%
         dplyr::select(-dplyr::all_of(L2.unit), -prop) %>%
-        dplyr::select_if(~ !all(is.na(.)))
+        dplyr::select(where(~ !all(is.na(.))))
     ) %*%
       stack_out$stack_weights$stack_of_stacks
 

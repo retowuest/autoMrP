@@ -89,7 +89,7 @@ ebma <- function(
 
     # Training predictions
     train_preds <- post.strat$predictions$Level1 %>%
-      dplyr::select(-dplyr::one_of(y))
+      dplyr::select(-dplyr::any_of(unname(y)))
 
     # Training set outcomes
     train_y <- dplyr::pull(.data = post.strat$predictions$Level1, var = y)
@@ -300,10 +300,12 @@ ebma_mc_tol <- function(
 
     # Test set with n_per_group persons per state (with resampling)
     test <- ebma.fold %>%
-      dplyr::group_by_at(.vars = L2.unit) %>%
-      dplyr::sample_n(n_per_group, replace = TRUE) %>%
+      dplyr::group_by(.data[[L2.unit]]) %>%
+      dplyr::slice_sample(n = n_per_group, replace = TRUE) %>%
       dplyr::ungroup() %>%
-      dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), .funs = as.factor) %>%
+      dplyr::mutate(dplyr::across(
+        dplyr::all_of(c(L1.x, L2.unit, L2.reg)), as.factor
+      )) %>%
       tidyr::drop_na()
 
     # predict outcomes in test set
@@ -489,7 +491,7 @@ ebma_mc_tol <- function(
     )]
 
     # Outcome on the test
-    test_y <- dplyr::select(.data = test, dplyr::one_of(y))
+    test_y <- dplyr::select(.data = test, dplyr::any_of(unname(y)))
 
     # Register cores
     cl <- multicore(cores = cores, type = "open", cl = NULL)
@@ -702,10 +704,12 @@ ebma_mc_draws <- function(
 
     # Test set with n_per_group persons per state (with resampling)
     test <- ebma.fold %>%
-      dplyr::group_by_at(.vars = L2.unit) %>%
-      dplyr::sample_n(n_per_group, replace = TRUE) %>%
+      dplyr::group_by(.data[[L2.unit]]) %>%
+      dplyr::slice_sample(n = n_per_group, replace = TRUE) %>%
       dplyr::ungroup() %>%
-      dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), .funs = as.factor) %>%
+      dplyr::mutate(dplyr::across(
+        dplyr::all_of(c(L1.x, L2.unit, L2.reg)), as.factor
+      )) %>%
       tidyr::drop_na()
 
     # predict outcomes in test set
@@ -891,7 +895,7 @@ ebma_mc_draws <- function(
     )]
 
     # Outcome on the test
-    test_y <- dplyr::select(.data = test, dplyr::one_of(y))
+    test_y <- dplyr::select(.data = test, dplyr::any_of(unname(y)))
 
     # Container of MSEs per tolerance value and draw combination
     mse_collector <- NA

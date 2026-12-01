@@ -440,7 +440,7 @@ auto_MrP <- function(
     old_n <- nrow(survey)
     # drop NAs from survey
     survey <- survey %>%
-      tidyr::drop_na(tidyr::one_of(drop_na_vars))
+      tidyr::drop_na(dplyr::any_of(unname(drop_na_vars)))
     # number of rows in data after dropping missings
     new_n <- nrow(survey)
     message(
@@ -460,7 +460,7 @@ auto_MrP <- function(
     old_n <- nrow(census)
     # drop NAs from census
     census <- census %>%
-      tidyr::drop_na(tidyr::one_of(drop_na_vars))
+      tidyr::drop_na(dplyr::any_of(unname(drop_na_vars)))
     # number of rows in data after dropping missings
     new_n <- nrow(census)
     message(
@@ -523,10 +523,17 @@ auto_MrP <- function(
 
   # Coerce individual-level variables and geographic variables to factors in
   # survey and census data
+  # Explicit mutations also convert grouping columns in grouped input data;
+  # across() excludes those columns.
+  factor_vars <- c(L1.x, L2.unit, L2.reg)
+  factor_mutations <- lapply(
+    stats::setNames(factor_vars, factor_vars),
+    function(var) rlang::expr(as.factor(!!rlang::sym(var)))
+  )
   survey <- survey %>%
-    dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), .funs = as.factor)
+    dplyr::mutate(!!!factor_mutations)
   census <- census %>%
-    dplyr::mutate_at(.vars = c(L1.x, L2.unit, L2.reg), .funs = as.factor) %>%
+    dplyr::mutate(!!!factor_mutations) %>%
     dplyr::ungroup()
 
   # If not provided in census data, calculate bin size and bin proportion for
@@ -546,7 +553,7 @@ auto_MrP <- function(
       dplyr::ungroup()
   } else {
     census <- census %>%
-      dplyr::rename(prop = one_of(bin.proportion))
+      dplyr::rename(prop = dplyr::any_of(unname(bin.proportion)))
   }
 
   # If not provided in survey and census data, compute the principal
@@ -737,7 +744,7 @@ auto_MrP <- function(
   # Random over-sampling
   if (isTRUE(oversampling)) {
     add_rows <- survey %>%
-      dplyr::group_by(.dots = L2.unit) %>%
+      dplyr::group_by(.data[[L2.unit]]) %>%
       tidyr::nest() %>%
       dplyr::mutate(os = purrr::map(data, function(x) {
         n <- nrow(x)
@@ -796,18 +803,12 @@ auto_MrP <- function(
       if (ebma.size > 0) {
         # EBMA hold-out fold
         ebma_fold <- survey %>%
-          dplyr::filter_at(
-            dplyr::vars(dplyr::one_of(folds)),
-            dplyr::any_vars(. == k.folds + 1)
-          )
+          dplyr::filter(.data[[folds]] == k.folds + 1)
       }
 
       # K folds for cross-validation
       cv_data <- survey %>%
-        dplyr::filter_at(
-          dplyr::vars(dplyr::one_of(folds)),
-          dplyr::any_vars(. != k.folds + 1)
-        )
+        dplyr::filter(.data[[folds]] != k.folds + 1)
 
       cv_folds <- cv_data %>%
         dplyr::group_split(.data[[folds]])
